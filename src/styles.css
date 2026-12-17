@@ -93,7 +93,12 @@ svg{flex:none}
 @keyframes hint{from{transform:translateY(-100%)}to{transform:translateY(100%)}}
 .hero-shade{position:absolute;inset:0;z-index:4;background:var(--espresso);opacity:0;pointer-events:none}
 
-/* The laptop: a CSS 3D model. --tilt is the camera angle, --lid the hinge. */
+/* The 3D laptop canvas fills the pinned hero, behind the copy. */
+.laptop-3d{position:absolute;inset:0;z-index:2;pointer-events:none;animation:laptop-in 1.8s .2s var(--ease) both}
+@keyframes laptop-in{from{opacity:0;transform:translateY(30px)}}
+.laptop-3d canvas{display:block}
+
+/* Fallback laptop (no WebGL): a CSS 3D model. --tilt is the camera angle, --lid the hinge. */
 .lt-scene{--w:min(560px,40vw);--h:calc(var(--w)*.625);--d:calc(var(--w)*.68);--tilt:-10deg;--lid:6deg;position:absolute;left:73%;top:40%;z-index:2;width:var(--w);height:var(--h);margin:calc(var(--h)/-2) 0 0 calc(var(--w)/-2);perspective:2200px;perspective-origin:50% 30%}
 .lt-rig{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--tilt))}
 .lt-lid{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 100%;transform:translateY(-4px) rotateX(var(--lid))}

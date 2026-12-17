@@ -1,12 +1,34 @@
-import { useRef, useState } from 'react'
+import { Component, lazy, Suspense, useRef, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, Download, MapPin } from 'lucide-react'
 import { Navigation } from './components/Navigation'
 import { CaseStudy } from './components/CaseStudy'
 import { BuildLaptop } from './components/BuildLaptop'
+import { heroProgress } from './hooks/heroProgress'
 import { GithubIcon, LinkedinIcon } from './components/SocialIcons'
 import { experience, profile, projects, skills } from './data/portfolio'
 import { useScrollMotion } from './hooks/useScrollMotion'
 import './styles.css'
+
+const Laptop3D = lazy(() => import('./components/Laptop3D'))
+
+const hasWebGL = (() => {
+  try { const canvas = document.createElement('canvas'); return !!(canvas.getContext('webgl2') || canvas.getContext('webgl')) } catch { return false }
+})()
+
+// With reduced motion there is no scroll scene: show the laptop open with the code written.
+if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) heroProgress.value = 0.69
+
+/** If the 3D scene fails for any reason, the illustrated laptop takes its place. */
+class LaptopBoundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() { return this.state.failed ? <BuildLaptop /> : this.props.children }
+}
+
+function HeroLaptop() {
+  if (!hasWebGL) return <BuildLaptop />
+  return <LaptopBoundary><Suspense fallback={null}><Laptop3D /></Suspense></LaptopBoundary>
+}
 
 const roles = ['AI Engineer', 'Full-Stack Web Developer', 'Backend Developer']
 
@@ -27,7 +49,7 @@ function Hero() {
           <a className="button button-line" href={profile.cv} target="_blank" rel="noreferrer"><Download /> Download CV</a>
         </div>
       </div>
-      <BuildLaptop />
+      <HeroLaptop />
       <p className="hero-hint" aria-hidden="true"><i />Scroll to open the laptop</p>
       <div className="hero-shade" aria-hidden="true" />
     </div>

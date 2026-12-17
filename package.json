@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@vitejs/plugin-react": "latest",
     "clsx": "latest",
     "gsap": "^3.15.0",
@@ -17,6 +19,7 @@
     "react": "latest",
     "react-dom": "latest",
     "tailwind-merge": "latest",
+    "three": "^0.187.0",
     "vite": "latest"
   }
 }

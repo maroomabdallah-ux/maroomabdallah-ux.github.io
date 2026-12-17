@@ -2,6 +2,7 @@ import { useLayoutEffect } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
+import { heroProgress } from './heroProgress'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -26,70 +27,30 @@ const themes = {
 }
 
 /**
- * The hero scene, scrubbed by scroll while the hero is pinned:
- * the closed laptop moves to the centre and its lid opens, the screen wakes,
- * the agent code types itself line by line, the agent workflow runs,
- * then the camera pushes into the screen and the page fades into the work section.
+ * The hero is pinned while the 3D laptop plays its scene (see Laptop3D.jsx).
+ * Here we only pin, publish the scroll progress, fade the copy out and,
+ * at the very end, fade the page to espresso as the camera enters the screen.
  */
-function heroScene(root, { start, center, end }) {
-  const scene = root.querySelector('.lt-scene')
-  const lines = gsap.utils.toArray('.lt-line .lt-text', root)
-  const zoom = () => {
-    const w = scene.offsetWidth
-    return Math.max(window.innerWidth / w, window.innerHeight / (w * 0.625)) * 1.08
-  }
-  gsap.set(scene, { ...start })
-  gsap.set(lines, { clipPath: 'inset(0% 100% 0% 0%)' })
-  gsap.set('.lt-boot', { opacity: 1 })
-  gsap.set('.lt-run', { autoAlpha: 0 })
-
-  const tl = gsap.timeline({
+function heroScene(end) {
+  gsap.timeline({
     defaults: { ease: 'none' },
-    scrollTrigger: { trigger: '.hero', start: 'top top', end: end, pin: true, scrub: 0.7, anticipatePin: 1, invalidateOnRefresh: true },
+    scrollTrigger: {
+      trigger: '.hero', start: 'top top', end, pin: true, scrub: true, anticipatePin: 1,
+      onUpdate: (self) => { heroProgress.value = self.progress },
+      onRefresh: (self) => { heroProgress.value = self.progress },
+    },
   })
-  tl.to('.hero-copy', { autoAlpha: 0, y: -40, duration: 0.12 }, 0.02)
-    .to('.hero-hint', { autoAlpha: 0, duration: 0.05 }, 0)
-    .fromTo(scene, { ...start }, { ...center, duration: 0.24, ease: 'power1.inOut', immediateRender: false }, 0.02)
-    .fromTo('.lt-boot', { opacity: 1 }, { opacity: 0, duration: 0.06, immediateRender: false }, 0.25)
-
-  // Typing: each line is revealed in character steps, one after another.
-  const typeStart = 0.31
-  const typeSpan = 0.3
-  lines.forEach((line, index) => {
-    const at = typeStart + (typeSpan / lines.length) * index
-    tl.set(line, { '--caret': 1 }, at)
-      .fromTo(line, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: typeSpan / lines.length, ease: `steps(${line.textContent.length})`, immediateRender: false }, at)
-    if (index < lines.length - 1) tl.set(line, { '--caret': 0 }, at + typeSpan / lines.length)
-  })
-  tl.fromTo('.lt-run', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.03, immediateRender: false }, typeStart + typeSpan + 0.01)
-    .to('.lt-editor', { autoAlpha: 0, duration: 0.06 }, 0.66)
-    .fromTo('.lt-agent', { autoAlpha: 0, scale: 1.04 }, { autoAlpha: 1, scale: 1, duration: 0.06 }, 0.66)
-    .fromTo('.lt-agent-title, .lt-node, .lt-flow > i', { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, stagger: 0.012, duration: 0.04 }, 0.68)
-    .to('.lt-node:nth-child(3)', { backgroundColor: 'rgba(232,223,217,.16)', borderColor: 'rgba(232,223,217,.6)', duration: 0.03 }, 0.76)
-
-  // Push into the screen.
-  tl.fromTo(scene, { ...center }, { left: '50%', top: '50%', scale: zoom, duration: 0.17, ease: 'power2.in', immediateRender: false }, 0.82)
-    .to('.hero-shade', { opacity: 1, duration: 0.07 }, 0.93)
-  // Camera angle and hinge are derived from the timeline's own (smoothed) time,
-  // so they are always correct in both scroll directions.
-  const inOut = gsap.parseEase('power2.inOut')
-  const span = (time, from, to) => inOut(gsap.utils.clamp(0, 1, (time - from) / (to - from)))
-  const pose = () => {
-    const time = tl.time()
-    const flatten = span(time, 0.8, 0.9)
-    scene.style.setProperty('--tilt', `${-34 + 24 * span(time, 0.04, 0.28) + 10 * flatten}deg`)
-    scene.style.setProperty('--lid', `${-90 + 96 * span(time, 0.06, 0.28) - 6 * flatten}deg`)
-  }
-  tl.eventCallback('onUpdate', pose)
-  pose()
-  return tl
+    .to('.hero-copy', { autoAlpha: 0, y: -40, duration: 0.1 }, 0.02)
+    .to('.hero-hint', { autoAlpha: 0, duration: 0.04 }, 0)
+    .to('.hero-shade', { opacity: 1, duration: 0.06 }, 0.94)
+    .set({}, {}, 1)
 }
 
 /**
  * The page's motion, in story order:
  * 1. A short intro as the headline rises into place.
- * 2. Hero: the laptop opens, the agent is written on its screen, then the
- *    camera pushes into the screen, which is where the work section begins.
+ * 2. Hero: the 3D laptop orbits and opens, the agent is written on its screen,
+ *    then the camera pushes into the screen, which is where the work section begins.
  * 3. Work: on wide screens the four projects move sideways as you scroll.
  * 4. The page colour follows each section, so light and dark sections blend.
  * Everything is scrubbed to the scroll position, so it plays backwards too.
@@ -124,24 +85,15 @@ export function useScrollMotion(rootRef) {
       gsap.timeline({ defaults: { ease: 'expo.out' } })
         .from('.hero-title .line > span', { yPercent: 115, duration: 1.3, stagger: 0.1 }, 0.15)
         .from('.hero-roles li, .hero-intro, .hero-actions > *', { autoAlpha: 0, y: 16, duration: 1, stagger: 0.06 }, 0.45)
-        .from('.lt-rig', { autoAlpha: 0, y: 40, duration: 1.6 }, 0.3)
 
       const mm = gsap.matchMedia()
 
       mm.add('(max-width: 899px)', () => {
-        heroScene(root, {
-          start: { left: '50%', top: '72%', scale: 1 },
-          center: { top: '40%', scale: 1 },
-          end: '+=260%',
-        })
+        heroScene('+=300%')
       })
 
       mm.add('(min-width: 900px)', () => {
-        heroScene(root, {
-          start: { left: '73%', top: '40%', scale: 0.95 },
-          center: { left: '50%', top: '38%', scale: 1.15 },
-          end: '+=320%',
-        })
+        heroScene('+=360%')
 
         // Work: a sideways track driven by vertical scroll.
         const track = root.querySelector('.work-track')
