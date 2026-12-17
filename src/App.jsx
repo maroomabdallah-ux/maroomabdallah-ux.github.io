@@ -51,6 +51,11 @@ function Hero() {
       </div>
       <HeroLaptop />
       <p className="hero-hint" aria-hidden="true"><i />Scroll to open the laptop</p>
+      <ol className="hero-steps container" aria-hidden="true">
+        <li data-n="1"><span>01 / 03 · Opening</span><p>A 12-inch laptop, <em>built in code.</em></p></li>
+        <li data-n="2"><span>02 / 03 · Writing</span><p>Tools, guardrails, <em>clear contracts.</em></p></li>
+        <li data-n="3"><span>03 / 03 · Running</span><p>From intent <em>to action.</em></p></li>
+      </ol>
       <div className="hero-shade" aria-hidden="true" />
     </div>
   </section>
@@ -145,6 +150,25 @@ function Skills() {
               {group.items.map((item, index) => <li key={item} style={{ '--n': index }}>{item}</li>)}
             </ul>
             <div className="skills-dots" aria-hidden="true">{skills.map((item, index) => <i key={item.title} className={index === active ? 'is-active' : ''} />)}</div>
+          </div>
+        </div>
+        <div className="skills-swipe">
+          <ul className="skills-cards" onScroll={(event) => {
+            const el = event.currentTarget
+            const index = Math.round(el.scrollLeft / (el.firstChild.offsetWidth + 12))
+            if (index !== active) setActive(Math.max(0, Math.min(skills.length - 1, index)))
+          }}>
+            {skills.map((item, index) => <li className="skills-card" key={item.title}>
+              <span className="skills-ghost" aria-hidden="true">0{index + 1}</span>
+              <span className="skills-panel-label">0{index + 1} / 04 · {String(item.items.length).padStart(2, '0')} tools</span>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+              <ul className="skills-chips">{item.items.map((tool) => <li key={tool}>{tool}</li>)}</ul>
+            </li>)}
+          </ul>
+          <div className="skills-swipe-foot">
+            <div className="skills-dots dark" aria-hidden="true">{skills.map((item, index) => <i key={item.title} className={index === active ? 'is-active' : ''} />)}</div>
+            <span>Swipe</span>
           </div>
         </div>
       </div>

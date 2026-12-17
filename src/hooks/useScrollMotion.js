@@ -36,7 +36,13 @@ function heroScene(end) {
     defaults: { ease: 'none' },
     scrollTrigger: {
       trigger: '.hero', start: 'top top', end, pin: true, scrub: true, anticipatePin: 1,
-      onUpdate: (self) => { heroProgress.value = self.progress },
+      onUpdate: (self) => {
+        heroProgress.value = self.progress
+        const p = self.progress
+        const step = p > 0.12 && p < 0.42 ? 1 : p > 0.47 && p < 0.69 ? 2 : p > 0.71 && p < 0.83 ? 3 : 0
+        const hero = document.querySelector('.hero')
+        if (hero && hero.dataset.step !== String(step)) hero.dataset.step = step
+      },
       onRefresh: (self) => { heroProgress.value = self.progress },
     },
   })

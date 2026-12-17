@@ -308,7 +308,9 @@ function MacBook({ progress }) {
     lid.current.rotation.x = mix(mix(0, OPEN, open), UPRIGHT, upright)
 
     // Camera: a three-quarter view that becomes frontal, then pushes into the screen.
-    const fit = portrait ? 1.9 : 1
+    // On a phone, fill the width: the narrower the screen, the further the camera sits.
+    // While it orbits it needs more room, so the camera eases in only once it faces you.
+    const fit = portrait ? Math.min(1.9, 0.8 / (size.width / size.height)) * mix(1.18, 1, smooth(p, 0.3, 0.46)) : 1
     const push = smooth(p, 0.82, 1)
     const screenY = BASE_T + D / 2
     const screenZ = -D / 2 + LID_T
