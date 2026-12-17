@@ -156,11 +156,26 @@ export function useScrollMotion(rootRef) {
       gsap.fromTo('.footer-mark', { yPercent: 40 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.footer', start: 'top bottom', end: 'bottom bottom', scrub: true } })
       gsap.fromTo('.contact-glow', { xPercent: 10, yPercent: -10 }, { xPercent: -20, yPercent: 15, ease: 'none', scrollTrigger: { trigger: '.contact', start: 'top bottom', end: 'bottom bottom', scrub: true } })
 
-      // Page colour follows the section in the middle of the screen.
-      gsap.utils.toArray('[data-theme]', root).forEach((section) => ScrollTrigger.create({
-        trigger: section, start: section.classList.contains('work') ? 'top bottom' : 'top 55%', end: section.classList.contains('hero') ? 'bottom bottom' : 'bottom 55%',
-        onToggle: (self) => self.isActive && gsap.to(root, { ...themes[section.dataset.theme], duration: 0.8, ease: 'power2.out', overwrite: 'auto' }),
-      }))
+      // Page colour follows the section in the middle of the screen. It is worked out from
+      // the scroll position every time (not from enter/leave events), so it is always right:
+      // scrolling back up, after a refresh, or when the browser restores the scroll.
+      const sections = gsap.utils.toArray('[data-theme]', root)
+      let currentTheme = 'light'
+      const applyTheme = (instant) => {
+        const mid = window.innerHeight * 0.55
+        let theme = 'light'
+        for (const section of sections) {
+          const box = (section.parentElement?.classList.contains('pin-spacer') ? section.parentElement : section).getBoundingClientRect()
+          // Work turns the page dark as soon as it enters, so the camera push lands in the dark.
+          const line = section.classList.contains('work') ? window.innerHeight : mid
+          if (box.top <= line && box.bottom > (section.classList.contains('hero') ? window.innerHeight : mid)) theme = section.dataset.theme
+        }
+        if (theme === currentTheme && !instant) return
+        currentTheme = theme
+        if (instant) gsap.set(root, themes[theme])
+        else gsap.to(root, { ...themes[theme], duration: 0.8, ease: 'power2.out', overwrite: 'auto' })
+      }
+      ScrollTrigger.create({ start: 0, end: 'max', onUpdate: () => applyTheme(false), onRefresh: () => applyTheme(true) })
 
       gsap.fromTo('.scroll-progress i', { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 0.3 } })
 
