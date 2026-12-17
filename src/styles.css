@@ -326,7 +326,7 @@ body{background:var(--paper);color:var(--ink)}
 .hero-system-wrap{left:75%;top:61%;width:min(520px,42vw);transform:translate(-50%,-50%) scale(.82);z-index:5}
 .build-laptop{padding-top:5px;perspective:none;transform-style:flat;cursor:default}
 .laptop-lid{transform:scaleY(.77);transform-origin:center bottom;border:2px solid #494047;border-bottom:5px solid #494047;border-radius:12px 12px 4px 4px;box-shadow:0 12px 25px rgba(36,28,35,.12)}
-.laptop-display{aspect-ratio:16/9}
+.laptop-display{aspect-ratio:16/10}
 .laptop-editor,.laptop-live-preview{inset:0}
 .agent-code-text{white-space:pre;overflow:hidden;text-overflow:clip;font-size:clamp(9px,.92vw,13px);color:#E8DFD9}
 .agent-preview{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(12px,2vw,27px);background:radial-gradient(circle at 55% 35%,#55414e 0%,#2d242e 56%,#241c23 100%);color:#F8F5F2;font-family:inherit}
@@ -534,3 +534,12 @@ body{background:var(--paper);color:var(--ink)}
  .hero-intro{font-size:11px!important}
  .hero-system-wrap{width:94vw!important}
 }
+
+/* Give the laptop a readable keyboard deck and a subtle forward-facing angle. */
+.build-laptop{perspective:1400px;transform-style:preserve-3d}
+.laptop-lid{transform:scaleY(.88);transform-origin:center bottom}
+.laptop-base{height:clamp(38px,4.8vw,56px);transform:rotateX(5deg);transform-origin:center top;border:1px solid #aaa0a4;border-radius:4px 4px 48% 48% / 3px 3px 82% 82%;background:linear-gradient(180deg,#f0e9e6 0%,#ded5d5 58%,#c9bec1 100%);box-shadow:0 10px 18px rgba(36,28,35,.1),inset 0 1px rgba(255,255,255,.9)}
+.laptop-keyboard{position:absolute;left:18%;top:3px;width:64%;height:61%}
+.laptop-keyboard-svg{display:block;width:100%;height:100%;overflow:visible}
+.laptop-trackpad{position:absolute;width:24%;height:30%;left:50%;bottom:3px;margin:0;transform:translateX(-50%);border:1px solid rgba(122,107,115,.34);border-radius:3px 3px 8px 8px;background:linear-gradient(180deg,rgba(238,231,231,.75),rgba(216,205,208,.62));box-shadow:inset 0 1px rgba(255,255,255,.85)}
+@media(max-width:780px){.laptop-base{height:clamp(34px,6vw,48px)}.laptop-keyboard{left:13%;width:74%;height:61%}.laptop-trackpad{width:25%;bottom:2px}}

@@ -21,7 +21,7 @@ export function useScrollMotion(rootRef) {
       // legible at every size without borrowing desktop positioning on phones.
       mm.add('(min-width: 781px)', () => {
         gsap.set(laptop, { left: '73%', top: '63%', scale: .9, xPercent: -50, yPercent: -50 })
-        gsap.set(lid, { scaleY: .77, transformOrigin: 'center bottom', rotateX: 0 })
+        gsap.set(lid, { scaleY: .88, transformOrigin: 'center bottom', rotateX: 0 })
         gsap.set(notes, { autoAlpha: 0, y: 12 })
         gsap.set('.build-laptop', { '--build': .08 })
         const heroStory = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: {
@@ -51,7 +51,7 @@ export function useScrollMotion(rootRef) {
         const invitation = root.querySelector('.scroll-invitation')
         gsap.set(copy, { autoAlpha: 1, y: 0 })
         gsap.set(laptop, { left: 0, right: 0, top: '76%', xPercent: 0, yPercent: -50, scale: .72 })
-        gsap.set(lid, { scaleY: .78, transformOrigin: 'center bottom', rotateX: 0 })
+        gsap.set(lid, { scaleY: .88, transformOrigin: 'center bottom', rotateX: 0 })
         gsap.set(notes, { autoAlpha: 0, y: 14 })
         gsap.set(build, { '--build': .08 })
         gsap.set(editor, { opacity: 1 })
