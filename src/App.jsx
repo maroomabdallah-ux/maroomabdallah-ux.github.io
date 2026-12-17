@@ -56,29 +56,31 @@ function Hero() {
   </section>
 }
 
+const cardTones = ['custard', 'olive', 'paper', 'cream']
+
 function Work({ onOpen }) {
   return <section className="work" id="projects" data-theme="dark">
-    <div className="work-pin">
-      <header className="container work-head">
+    <div className="container">
+      <header className="work-head">
         <h2>Selected work</h2>
         <p>Four products I designed and built end to end. Open any of them for the full case study and screenshots.</p>
-        <div className="work-progress" aria-hidden="true">
-          <span className="work-count"><b className="work-count-current">1</b> of {projects.length}</span>
-          <span className="work-bar"><i /></span>
-        </div>
       </header>
-      <div className="work-track">
-        {projects.map((project) => <article className="work-panel" key={project.slug}>
-          <button type="button" className="work-media" onClick={() => onOpen(project)} aria-label={`Open the ${project.title} case study`}>
-            <img src={project.coverImage} alt={project.imageAlt} loading="lazy" />
-            <span className="work-media-hint">Open case study <ArrowUpRight /></span>
-          </button>
-          <div className="work-copy">
-            <p className="work-kind">{project.subtitle}</p>
-            <h3>{project.title}</h3>
-            <p className="work-desc">{project.description}</p>
-            <ul className="tag-list">{project.technologies.map((technology) => <li key={technology}>{technology}</li>)}</ul>
-            <button type="button" className="text-button" onClick={() => onOpen(project)}>Read the case study</button>
+      <div className="work-stack">
+        {projects.map((project, index) => <article className={`work-card tone-${cardTones[index % cardTones.length]}`} style={{ '--i': index }} key={project.slug}>
+          <div className="work-card-inner">
+            <div className="work-card-copy">
+              <p className="work-card-count">{project.number} of {String(projects.length).padStart(2, '0')}</p>
+              <p className="work-kind">{project.subtitle}</p>
+              <h3>{project.title}</h3>
+              <p className="work-desc">{project.description}</p>
+              <ul className="tag-list">{project.technologies.map((technology) => <li key={technology}>{technology}</li>)}</ul>
+              <button type="button" className="button button-solid" onClick={() => onOpen(project)}>Read the case study <ArrowUpRight /></button>
+            </div>
+            <button type="button" className="work-shot" onClick={() => onOpen(project)} aria-label={`Open the ${project.title} case study`}>
+              <span className="work-shot-bar" aria-hidden="true"><i /><i /><i /></span>
+              <span className="work-shot-view"><img src={project.coverImage} alt={project.imageAlt} loading="lazy" /></span>
+            </button>
+            <span className="work-card-dim" aria-hidden="true" />
           </div>
         </article>)}
       </div>

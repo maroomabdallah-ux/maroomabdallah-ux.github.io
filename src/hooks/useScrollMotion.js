@@ -94,30 +94,22 @@ export function useScrollMotion(rootRef) {
 
       mm.add('(min-width: 900px)', () => {
         heroScene('+=360%')
-
-        // Work: a sideways track driven by vertical scroll.
-        const track = root.querySelector('.work-track')
-        const panels = gsap.utils.toArray('.work-panel', root)
-        const count = root.querySelector('.work-count-current')
-        const distance = () => Math.max(0, track.scrollWidth - window.innerWidth)
-        const sideways = gsap.to(track, {
-          x: () => -distance(), ease: 'none',
-          scrollTrigger: {
-            trigger: '.work', start: 'top top', end: () => `+=${distance()}`, pin: true, scrub: 0.8, invalidateOnRefresh: true,
-            onUpdate: (self) => { count.textContent = String(Math.min(panels.length, Math.round(self.progress * (panels.length - 1)) + 1)) },
-          },
-        })
-        gsap.fromTo('.work-bar i', { scaleX: 1 / panels.length }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: '.work', start: 'top top', end: () => `+=${distance()}`, scrub: 0.8, invalidateOnRefresh: true } })
-        panels.forEach((panel) => {
-          gsap.fromTo(panel.querySelector('.work-media img'), { xPercent: -5 }, { xPercent: 5, ease: 'none', scrollTrigger: { trigger: panel, containerAnimation: sideways, start: 'left right', end: 'right left', scrub: true } })
-          gsap.fromTo(panel.querySelector('.work-copy'), { autoAlpha: 0.2, x: 80 }, { autoAlpha: 1, x: 0, ease: 'none', scrollTrigger: { trigger: panel, containerAnimation: sideways, start: 'left 85%', end: 'left 25%', scrub: true } })
-        })
       })
 
-      mm.add('(max-width: 899px)', () => {
-        gsap.utils.toArray('.work-media img', root).forEach((image) => {
-          gsap.fromTo(image, { scale: 1.12 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: image, start: 'top bottom', end: 'center center', scrub: true } })
-        })
+      // Work: sticky cards stack on top of each other. As the next card rises,
+      // the one beneath settles back (smaller, dimmer) so the pile reads as depth.
+      const cards = gsap.utils.toArray('.work-card', root)
+      cards.forEach((card, index) => {
+        const next = cards[index + 1]
+        if (next) {
+          gsap.to(card.querySelector('.work-card-inner'), {
+            scale: 0.9 + index * 0.012, ease: 'none',
+            scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 20%', scrub: true },
+          })
+          gsap.to(card.querySelector('.work-card-dim'), { opacity: 0.55, ease: 'none', scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 20%', scrub: true } })
+        }
+        gsap.fromTo(card.querySelector('.work-shot img'), { yPercent: -6 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: card, start: 'top bottom', end: 'bottom top', scrub: true } })
+        gsap.fromTo(card.querySelectorAll('.work-card-copy > *'), { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, stagger: 0.06, duration: 0.8, ease: 'expo.out', scrollTrigger: { trigger: card, start: 'top 70%', toggleActions: 'play none none reverse' } })
       })
 
       // The approach statement lights up word by word as it is read.
