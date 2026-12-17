@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, Download, MapPin } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Check, Clock, Copy, Download, MapPin } from 'lucide-react'
 import { Navigation } from './components/Navigation'
 import { CaseStudy } from './components/CaseStudy'
 import { BuildLaptop } from './components/BuildLaptop'
@@ -189,38 +189,80 @@ function Experience() {
   </section>
 }
 
+function useAmmanTime() {
+  const format = () => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Amman' }).format(new Date())
+  const [time, setTime] = useState(format)
+  useEffect(() => {
+    const id = setInterval(() => setTime(format()), 15000)
+    return () => clearInterval(id)
+  }, [])
+  return time
+}
+
 function Contact() {
+  const time = useAmmanTime()
+  const [copied, setCopied] = useState(false)
   const submit = (event) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(`Portfolio message from ${data.get('name')}`)}&body=${encodeURIComponent(`${data.get('message')}\n\nFrom: ${data.get('name')} (${data.get('email')})`)}`
   }
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(profile.email); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { window.location.href = `mailto:${profile.email}` }
+  }
+  const ring = 'Available for the right opportunity · Available for the right opportunity · '
   return <section className="contact" id="contact" data-theme="dark">
-    <div className="container">
-      <h2 className="contact-title">Have a role or a product in mind? Let’s talk.</h2>
+    <div className="contact-glow" aria-hidden="true" />
+    <div className="container contact-inner">
+      <p className="contact-eyebrow"><span>06</span> Contact</p>
+      <div className="contact-hero">
+        <h2 className="contact-title">
+          <span className="line"><span>Have a role</span></span>
+          <span className="line"><span>or a product in mind?</span></span>
+          <span className="line"><span><em>Let’s talk.</em></span></span>
+        </h2>
+        <a className="contact-seal" href={`mailto:${profile.email}`} aria-label={`Email ${profile.email}`}>
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs><path id="seal-path" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0" /></defs>
+            <text><textPath href="#seal-path">{ring}</textPath></text>
+          </svg>
+          <span className="contact-seal-core"><ArrowUpRight /></span>
+        </a>
+      </div>
+
       <div className="contact-grid">
         <div className="contact-details">
           <p className="availability"><i />Available for the right opportunity</p>
-          <a className="contact-email" href={`mailto:${profile.email}`}>{profile.email}</a>
-          <div className="contact-links">
-            <span><MapPin />Amman, Jordan</span>
-            <a href={profile.github} target="_blank" rel="noreferrer"><GithubIcon />GitHub</a>
-            <a href={profile.linkedin} target="_blank" rel="noreferrer"><LinkedinIcon />LinkedIn</a>
-            <a href={profile.cv} target="_blank" rel="noreferrer"><Download />CV</a>
+          <div className="contact-email-row">
+            <a className="contact-email" href={`mailto:${profile.email}`}>{profile.email}</a>
+            <button type="button" className="contact-copy" onClick={copy}>{copied ? <><Check />Copied</> : <><Copy />Copy</>}</button>
           </div>
+          <dl className="contact-meta">
+            <div><dt>Based in</dt><dd><MapPin />Amman, Jordan</dd></div>
+            <div><dt>Local time</dt><dd><Clock />{time} <small>GMT+3</small></dd></div>
+            <div><dt>Elsewhere</dt><dd className="contact-socials">
+              <a href={profile.github} target="_blank" rel="noreferrer"><GithubIcon />GitHub</a>
+              <a href={profile.linkedin} target="_blank" rel="noreferrer"><LinkedinIcon />LinkedIn</a>
+            </dd></div>
+            <div><dt>Résumé</dt><dd><a href={profile.cv} target="_blank" rel="noreferrer"><Download />Download CV</a></dd></div>
+          </dl>
         </div>
         <form className="contact-form" onSubmit={submit}>
-          <label>Name<input required name="name" autoComplete="name" /></label>
-          <label>Email<input required type="email" name="email" autoComplete="email" /></label>
-          <label>Message<textarea required name="message" rows="4" /></label>
-          <button className="button button-solid" type="submit">Write the email</button>
+          <p className="contact-form-title">Send a note</p>
+          <label className="field"><input required name="name" autoComplete="name" placeholder=" " /><span><b>01</b>Your name</span></label>
+          <label className="field"><input required type="email" name="email" autoComplete="email" placeholder=" " /><span><b>02</b>Your email</span></label>
+          <label className="field"><textarea required name="message" rows="4" placeholder=" " /><span><b>03</b>What are you building?</span></label>
+          <button className="contact-submit" type="submit"><span>Write the email</span><ArrowUpRight /></button>
           <p className="form-note">Opens your email app with the message filled in. Nothing is stored here.</p>
         </form>
       </div>
     </div>
-    <footer className="container footer">
-      <p>© {new Date().getFullYear()} Maroom Abdalla</p>
-      <a href="#home" data-scroll-to="home">Back to top</a>
+    <footer className="footer">
+      <div className="container footer-row">
+        <p>© {new Date().getFullYear()} Maroom Abdalla. Designed and built by hand.</p>
+        <a href="#home" data-scroll-to="home">Back to top <ArrowUpRight /></a>
+      </div>
+      <p className="footer-mark" aria-hidden="true">Maroom Abdalla</p>
     </footer>
   </section>
 }

@@ -143,7 +143,12 @@ export function useScrollMotion(rootRef) {
       gsap.fromTo('.timeline-line i', { scaleY: 0 }, { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '.timeline', start: 'top 65%', end: 'bottom 60%', scrub: true } })
       gsap.utils.toArray('.timeline-entry', root).forEach((entry) => ScrollTrigger.create({ trigger: entry, start: 'top 65%', end: 'bottom 35%', toggleClass: 'is-active' }))
 
-      gsap.fromTo('.contact-title', { yPercent: 30, autoAlpha: 0.2 }, { yPercent: 0, autoAlpha: 1, ease: 'none', scrollTrigger: { trigger: '.contact', start: 'top 85%', end: 'top 35%', scrub: true } })
+      // Contact: the invitation rises line by line, then the details and the form follow.
+      gsap.fromTo('.contact-title .line > span', { yPercent: 110 }, { yPercent: 0, duration: 1.3, stagger: 0.1, ease: 'expo.out', scrollTrigger: { trigger: '.contact-title', start: 'top 80%', toggleActions: 'play none none reverse' } })
+      gsap.fromTo('.contact-seal', { scale: 0.6, autoAlpha: 0, rotate: -40 }, { scale: 1, autoAlpha: 1, rotate: 0, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: '.contact-title', start: 'top 70%', toggleActions: 'play none none reverse' } })
+      gsap.fromTo('.contact-details > *, .contact-form', { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.08, ease: 'expo.out', scrollTrigger: { trigger: '.contact-grid', start: 'top 80%', toggleActions: 'play none none reverse' } })
+      gsap.fromTo('.footer-mark', { yPercent: 40 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.footer', start: 'top bottom', end: 'bottom bottom', scrub: true } })
+      gsap.fromTo('.contact-glow', { xPercent: 10, yPercent: -10 }, { xPercent: -20, yPercent: 15, ease: 'none', scrollTrigger: { trigger: '.contact', start: 'top bottom', end: 'bottom bottom', scrub: true } })
 
       // Page colour follows the section in the middle of the screen.
       gsap.utils.toArray('[data-theme]', root).forEach((section) => ScrollTrigger.create({
