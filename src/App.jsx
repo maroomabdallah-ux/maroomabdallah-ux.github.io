@@ -2,38 +2,34 @@ import { useRef, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, Download, MapPin } from 'lucide-react'
 import { Navigation } from './components/Navigation'
 import { CaseStudy } from './components/CaseStudy'
+import { BuildLaptop } from './components/BuildLaptop'
 import { GithubIcon, LinkedinIcon } from './components/SocialIcons'
 import { experience, profile, projects, skills } from './data/portfolio'
 import { useScrollMotion } from './hooks/useScrollMotion'
 import './styles.css'
 
-const roles = ['AI engineer', 'Full-stack developer', 'Backend developer']
+const roles = ['AI Engineer', 'Full-Stack Web Developer', 'Backend Developer']
 
 const approach = 'Good AI products are mostly good engineering. I give agents explicit tools instead of open database access, keep permissions in the service layer where they cannot be talked around, and design integrations so a data provider can change without rewriting the product.'
 
 function Hero() {
   return <section className="hero" id="home" data-theme="light">
     <div className="hero-pin">
-      <div className="container hero-top">
-        <p>Maroom Abdalla<br /><span>Amman, Jordan</span></p>
-        <ul aria-label="Roles">{roles.map((role) => <li key={role}>{role}</li>)}</ul>
-      </div>
-      <h1 className="container hero-title" aria-label="I build AI agents and the backends they run on.">
-        <span className="line" aria-hidden="true"><span>I build AI agents</span></span>
-        <span className="line" aria-hidden="true"><span>and the backends</span></span>
-        <span className="line" aria-hidden="true"><span>they run on.</span></span>
-      </h1>
-      <div className="container hero-foot">
-        <p>Computer science graduate building AI-powered products end to end: the interface, the API, the data model, and the agent in between.</p>
+      <div className="container hero-copy">
+        <ul className="hero-roles" aria-label="Roles">{roles.map((role) => <li key={role}>{role}</li>)}</ul>
+        <h1 className="hero-title" aria-label="Turning ideas into intelligent experiences.">
+          <span className="line" aria-hidden="true"><span>Turning ideas into</span></span>
+          <span className="line" aria-hidden="true"><span><em>intelligent experiences.</em></span></span>
+        </h1>
+        <p className="hero-intro">I’m Maroom Abdalla. I build AI-powered systems, reliable backends, and thoughtful web experiences.</p>
         <div className="hero-actions">
-          <a className="button button-solid" href="#projects" data-scroll-to="projects">See the work <ArrowDownRight /></a>
+          <a className="button button-solid" href="#projects" data-scroll-to="projects">Explore my work <ArrowDownRight /></a>
           <a className="button button-line" href={profile.cv} target="_blank" rel="noreferrer"><Download /> Download CV</a>
         </div>
       </div>
-      <div className="hero-stage" aria-hidden="true">
-        <div className="hero-stage-inner"><img src={projects[0].coverImage} alt="" /></div>
-        <div className="hero-stage-shade" />
-      </div>
+      <BuildLaptop />
+      <p className="hero-hint" aria-hidden="true"><i />Scroll to open the laptop</p>
+      <div className="hero-shade" aria-hidden="true" />
     </div>
   </section>
 }

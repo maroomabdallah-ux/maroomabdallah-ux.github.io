@@ -21,15 +21,75 @@ export function setScrollLocked(locked) {
 }
 
 const themes = {
-  light: { '--bg': '#E8EAE4', '--fg': '#131A2A', '--muted': '#596274', '--line': 'rgba(19,26,42,.16)', '--accent': '#2E3FE0', '--surface': '#F6F7F3' },
-  dark: { '--bg': '#131A2A', '--fg': '#ECEEE8', '--muted': '#9CA4B5', '--line': 'rgba(236,238,232,.16)', '--accent': '#9AA6FF', '--surface': '#1C2438' },
+  light: { '--bg': '#F8F5F2', '--fg': '#241C23', '--muted': '#75676E', '--line': 'rgba(70,52,61,.17)', '--accent': '#46343D', '--surface': '#EFE8E3' },
+  dark: { '--bg': '#241C23', '--fg': '#F8F5F2', '--muted': '#B6A3A6', '--line': 'rgba(248,245,242,.16)', '--accent': '#E8DFD9', '--surface': '#2F252E' },
+}
+
+/**
+ * The hero scene, scrubbed by scroll while the hero is pinned:
+ * the closed laptop moves to the centre and its lid opens, the screen wakes,
+ * the agent code types itself line by line, the agent workflow runs,
+ * then the camera pushes into the screen and the page fades into the work section.
+ */
+function heroScene(root, { start, center, end }) {
+  const scene = root.querySelector('.lt-scene')
+  const lines = gsap.utils.toArray('.lt-line .lt-text', root)
+  const zoom = () => {
+    const w = scene.offsetWidth
+    return Math.max(window.innerWidth / w, window.innerHeight / (w * 0.625)) * 1.08
+  }
+  gsap.set(scene, { ...start })
+  gsap.set(lines, { clipPath: 'inset(0% 100% 0% 0%)' })
+  gsap.set('.lt-boot', { opacity: 1 })
+  gsap.set('.lt-run', { autoAlpha: 0 })
+
+  const tl = gsap.timeline({
+    defaults: { ease: 'none' },
+    scrollTrigger: { trigger: '.hero', start: 'top top', end: end, pin: true, scrub: 0.7, anticipatePin: 1, invalidateOnRefresh: true },
+  })
+  tl.to('.hero-copy', { autoAlpha: 0, y: -40, duration: 0.12 }, 0.02)
+    .to('.hero-hint', { autoAlpha: 0, duration: 0.05 }, 0)
+    .fromTo(scene, { ...start }, { ...center, duration: 0.24, ease: 'power1.inOut', immediateRender: false }, 0.02)
+    .fromTo('.lt-boot', { opacity: 1 }, { opacity: 0, duration: 0.06, immediateRender: false }, 0.25)
+
+  // Typing: each line is revealed in character steps, one after another.
+  const typeStart = 0.31
+  const typeSpan = 0.3
+  lines.forEach((line, index) => {
+    const at = typeStart + (typeSpan / lines.length) * index
+    tl.set(line, { '--caret': 1 }, at)
+      .fromTo(line, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: typeSpan / lines.length, ease: `steps(${line.textContent.length})`, immediateRender: false }, at)
+    if (index < lines.length - 1) tl.set(line, { '--caret': 0 }, at + typeSpan / lines.length)
+  })
+  tl.fromTo('.lt-run', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.03, immediateRender: false }, typeStart + typeSpan + 0.01)
+    .to('.lt-editor', { autoAlpha: 0, duration: 0.06 }, 0.66)
+    .fromTo('.lt-agent', { autoAlpha: 0, scale: 1.04 }, { autoAlpha: 1, scale: 1, duration: 0.06 }, 0.66)
+    .fromTo('.lt-agent-title, .lt-node, .lt-flow > i', { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, stagger: 0.012, duration: 0.04 }, 0.68)
+    .to('.lt-node:nth-child(3)', { backgroundColor: 'rgba(232,223,217,.16)', borderColor: 'rgba(232,223,217,.6)', duration: 0.03 }, 0.76)
+
+  // Push into the screen.
+  tl.fromTo(scene, { ...center }, { left: '50%', top: '50%', scale: zoom, duration: 0.17, ease: 'power2.in', immediateRender: false }, 0.82)
+    .to('.hero-shade', { opacity: 1, duration: 0.07 }, 0.93)
+  // Camera angle and hinge are derived from the timeline's own (smoothed) time,
+  // so they are always correct in both scroll directions.
+  const inOut = gsap.parseEase('power2.inOut')
+  const span = (time, from, to) => inOut(gsap.utils.clamp(0, 1, (time - from) / (to - from)))
+  const pose = () => {
+    const time = tl.time()
+    const flatten = span(time, 0.8, 0.9)
+    scene.style.setProperty('--tilt', `${-34 + 24 * span(time, 0.04, 0.28) + 10 * flatten}deg`)
+    scene.style.setProperty('--lid', `${-90 + 96 * span(time, 0.06, 0.28) - 6 * flatten}deg`)
+  }
+  tl.eventCallback('onUpdate', pose)
+  pose()
+  return tl
 }
 
 /**
  * The page's motion, in story order:
  * 1. A short intro as the headline rises into place.
- * 2. Hero: the CareerPilot screen grows from a window into the whole viewport,
- *    then fades to ink, which is where the work section begins.
+ * 2. Hero: the laptop opens, the agent is written on its screen, then the
+ *    camera pushes into the screen, which is where the work section begins.
  * 3. Work: on wide screens the four projects move sideways as you scroll.
  * 4. The page colour follows each section, so light and dark sections blend.
  * Everything is scrubbed to the scroll position, so it plays backwards too.
@@ -62,23 +122,26 @@ export function useScrollMotion(rootRef) {
       gsap.set(root, themes.light)
 
       gsap.timeline({ defaults: { ease: 'expo.out' } })
-        .from('.hero-title .line > span', { yPercent: 115, duration: 1.3, stagger: 0.09 }, 0.15)
-        .from('.hero-top > *, .hero-foot > *', { autoAlpha: 0, y: 18, duration: 1, stagger: 0.08 }, 0.55)
-        .from('.hero-stage-inner', { autoAlpha: 0, scale: 1.12, duration: 1.6 }, 0.35)
+        .from('.hero-title .line > span', { yPercent: 115, duration: 1.3, stagger: 0.1 }, 0.15)
+        .from('.hero-roles li, .hero-intro, .hero-actions > *', { autoAlpha: 0, y: 16, duration: 1, stagger: 0.06 }, 0.45)
+        .from('.lt-rig', { autoAlpha: 0, y: 40, duration: 1.6 }, 0.3)
 
       const mm = gsap.matchMedia()
 
-      mm.add('(min-width: 900px)', () => {
-        // Hero: pinned for a little over one screen of scrolling.
-        gsap.timeline({
-          defaults: { ease: 'none' },
-          scrollTrigger: { trigger: '.hero', start: 'top top', end: '+=140%', pin: true, scrub: 0.6, anticipatePin: 1 },
+      mm.add('(max-width: 899px)', () => {
+        heroScene(root, {
+          start: { left: '50%', top: '72%', scale: 1 },
+          center: { top: '40%', scale: 1 },
+          end: '+=260%',
         })
-          .fromTo('.hero-stage', { top: '38%', left: '57%', width: '37%', height: '44%', borderRadius: 18 }, { top: '0%', left: '0%', width: '100%', height: '100%', borderRadius: 0, duration: 1 }, 0)
-          .fromTo('.hero-stage img', { scale: 1.08 }, { scale: 1, duration: 1 }, 0)
-          .to('.hero-title .line', { yPercent: -60, autoAlpha: 0, stagger: 0.05, duration: 0.45 }, 0)
-          .to('.hero-top, .hero-foot', { autoAlpha: 0, duration: 0.3 }, 0)
-          .to('.hero-stage-shade', { opacity: 1, duration: 0.35 }, 0.85)
+      })
+
+      mm.add('(min-width: 900px)', () => {
+        heroScene(root, {
+          start: { left: '73%', top: '40%', scale: 0.95 },
+          center: { left: '50%', top: '38%', scale: 1.15 },
+          end: '+=320%',
+        })
 
         // Work: a sideways track driven by vertical scroll.
         const track = root.querySelector('.work-track')
@@ -115,7 +178,7 @@ export function useScrollMotion(rootRef) {
 
       // Page colour follows the section in the middle of the screen.
       gsap.utils.toArray('[data-theme]', root).forEach((section) => ScrollTrigger.create({
-        trigger: section, start: 'top 55%', end: 'bottom 55%',
+        trigger: section, start: section.classList.contains('work') ? 'top bottom' : 'top 55%', end: section.classList.contains('hero') ? 'bottom bottom' : 'bottom 55%',
         onToggle: (self) => self.isActive && gsap.to(root, { ...themes[section.dataset.theme], duration: 0.8, ease: 'power2.out', overwrite: 'auto' }),
       }))
 
