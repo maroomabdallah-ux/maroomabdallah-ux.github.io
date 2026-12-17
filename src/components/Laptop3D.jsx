@@ -11,7 +11,7 @@ import { heroProgress } from '../hooks/heroProgress'
 
   Motion contract (scroll progress p of the pinned hero, 0 to 1):
     0.00–0.10  closed laptop idles on the right, copy leaves
-    0.05–0.42  it travels to centre while orbiting most of a turn; lid opens 0.18–0.42
+    0.05–0.44  it travels to centre while orbiting most of a turn; lid opens 0.10–0.32
     0.38–0.46  settles facing the viewer, screen boots
     0.46–0.70  agent code types, character by character
     0.70–0.80  workflow screen: request, agent, tools
@@ -26,8 +26,10 @@ const LID_T = 0.035
 const OPEN = THREE.MathUtils.degToRad(-108)
 const UPRIGHT = THREE.MathUtils.degToRad(-90)
 
-const ROSE = '#EBC9BC'
-const KEY = '#2B2428'
+const ROSE = '#EDC6BA'
+const CORNER = 0.14
+const EDGE = 0.012
+const KEY = '#161314'
 
 const smooth = (p, a, b) => {
   const t = THREE.MathUtils.clamp((p - a) / (b - a), 0, 1)
@@ -159,6 +161,71 @@ function useScreenTexture() {
   }, [])
 }
 
+/** A rounded-rectangle outline centred on the origin. */
+function roundedRect(w, d, r) {
+  const shape = new THREE.Shape()
+  const x = -w / 2
+  const y = -d / 2
+  shape.moveTo(x + r, y)
+  shape.lineTo(x + w - r, y)
+  shape.quadraticCurveTo(x + w, y, x + w, y + r)
+  shape.lineTo(x + w, y + d - r)
+  shape.quadraticCurveTo(x + w, y + d, x + w - r, y + d)
+  shape.lineTo(x + r, y + d)
+  shape.quadraticCurveTo(x, y + d, x, y + d - r)
+  shape.lineTo(x, y + r)
+  shape.quadraticCurveTo(x, y, x + r, y)
+  return shape
+}
+
+/**
+ * A thin aluminium slab with large rounded corners and softly rounded edges,
+ * lying flat: footprint w (x) by d (z), thickness t (y from 0 to t).
+ */
+function useSlab(w, d, t, r, edge) {
+  return useMemo(() => {
+    const geometry = new THREE.ExtrudeGeometry(roundedRect(w - edge * 2, d - edge * 2, r - edge), {
+      depth: t - edge * 2, bevelEnabled: true, bevelThickness: edge, bevelSize: edge, bevelSegments: 6, curveSegments: 32,
+    })
+    geometry.rotateX(-Math.PI / 2)
+    geometry.translate(0, edge, 0)
+    geometry.computeVertexNormals()
+    return geometry
+  }, [w, d, t, r, edge])
+}
+
+/** The lid logo, drawn once into an alpha mask. */
+function useLogoMask() {
+  return useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 512
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#fff'
+    ctx.beginPath()
+    ctx.moveTo(256, 178)
+    ctx.bezierCurveTo(226, 160, 122, 140, 106, 250)
+    ctx.bezierCurveTo(94, 340, 150, 442, 200, 446)
+    ctx.bezierCurveTo(226, 448, 238, 433, 256, 433)
+    ctx.bezierCurveTo(274, 433, 288, 448, 312, 446)
+    ctx.bezierCurveTo(356, 442, 398, 372, 414, 326)
+    ctx.bezierCurveTo(362, 304, 350, 228, 402, 200)
+    ctx.bezierCurveTo(380, 166, 336, 152, 300, 166)
+    ctx.bezierCurveTo(282, 173, 268, 180, 256, 178)
+    ctx.closePath()
+    ctx.fill()
+    ctx.save()
+    ctx.translate(292, 112)
+    ctx.rotate(0.72)
+    ctx.beginPath()
+    ctx.ellipse(0, 0, 26, 58, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.anisotropy = 8
+    return texture
+  }, [])
+}
+
 function Keyboard() {
   const ref = useRef()
   const keys = useMemo(() => {
@@ -198,7 +265,7 @@ function Keyboard() {
   }, [keys])
   return <instancedMesh ref={ref} args={[null, null, keys.length]} castShadow>
     <boxGeometry args={[1, 0.008, 1]} />
-    <meshStandardMaterial color={KEY} roughness={0.55} metalness={0.1} />
+    <meshStandardMaterial color={KEY} roughness={0.62} metalness={0.05} />
   </instancedMesh>
 }
 
@@ -207,7 +274,12 @@ function MacBook({ progress }) {
   const lid = useRef()
   const screen = useScreenTexture()
   const lastDraw = useRef(-1)
-  const rose = useMemo(() => new THREE.MeshPhysicalMaterial({ color: ROSE, metalness: 0.85, roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.4 }), [])
+  // Satin, lightly brushed rose gold; the logo is darker and close to a mirror.
+  const rose = useMemo(() => new THREE.MeshPhysicalMaterial({ color: ROSE, metalness: 0.78, roughness: 0.42, sheen: 0.4, sheenColor: new THREE.Color('#fff1ec'), sheenRoughness: 0.5 }), [])
+  const logoMask = useLogoMask()
+  const baseGeometry = useSlab(W, D, BASE_T, CORNER, EDGE)
+  const lidGeometry = useSlab(W, D, LID_T, CORNER, EDGE * 0.8)
+  const glassGeometry = useMemo(() => new THREE.ShapeGeometry(roundedRect(W - 0.05, D - 0.05, CORNER - 0.025), 24), [])
   const { camera, size } = useThree()
   const state = useRef({ p: 0 })
 
@@ -231,7 +303,7 @@ function MacBook({ progress }) {
     group.current.rotation.x = mix(0.18, 0, smooth(p, 0.05, 0.4))
 
     // Hinge: closed, open, then upright for the push in.
-    const open = smooth(p, 0.18, 0.42)
+    const open = smooth(p, 0.1, 0.32)
     const upright = smooth(p, 0.8, 0.88)
     lid.current.rotation.x = mix(mix(0, OPEN, open), UPRIGHT, upright)
 
@@ -256,29 +328,36 @@ function MacBook({ progress }) {
     }
   })
 
-  const lidY = LID_T / 2
   return <group ref={group}>
-    {/* Base */}
-    <RoundedBox args={[W, BASE_T, D]} radius={0.03} smoothness={4} position={[0, BASE_T / 2, 0]} material={rose} castShadow receiveShadow />
-    <mesh position={[0, BASE_T + 0.001, -0.43]} rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[2.52, 0.86]} />
-      <meshStandardMaterial color="#c9a69b" metalness={0.6} roughness={0.5} />
-    </mesh>
+    {/* Base: rose gold slab, black keys with rose gaps, trackpad, headphone jack */}
+    <mesh geometry={baseGeometry} material={rose} castShadow receiveShadow />
     <Keyboard />
-    <RoundedBox args={[1.16, 0.004, 0.66]} radius={0.002} smoothness={2} position={[0, BASE_T + 0.001, 0.52]}>
-      <meshPhysicalMaterial color="#e9cdc3" metalness={0.5} roughness={0.22} clearcoat={0.6} />
+    <RoundedBox args={[1.16, 0.003, 0.68]} radius={0.0015} smoothness={2} position={[0, BASE_T, 0.53]}>
+      <meshPhysicalMaterial color="#ecccc2" metalness={0.55} roughness={0.3} clearcoat={0.5} />
     </RoundedBox>
+    <mesh position={[W / 2 + 0.001, BASE_T / 2, -0.25]} rotation={[0, 0, Math.PI / 2]}>
+      <cylinderGeometry args={[0.018, 0.018, 0.004, 24]} />
+      <meshStandardMaterial color="#1a1517" roughness={0.6} />
+    </mesh>
 
-    {/* Lid, hinged at the back edge of the base */}
+    {/* Lid, hinged at the back edge of the base, with a hairline gap */}
     <group position={[0, BASE_T, -D / 2]}>
+      <mesh position={[0, 0.006, 0.03]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.012, 0.012, W - 0.5, 16]} />
+        <meshStandardMaterial color="#2a2326" roughness={0.5} />
+      </mesh>
       <group ref={lid}>
-        <RoundedBox args={[W, LID_T, D]} radius={0.016} smoothness={4} position={[0, lidY + 0.003, D / 2]} material={rose} castShadow />
-        {/* Glass and display on the inside face */}
-        <mesh position={[0, 0.0015, D / 2]} rotation={[Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[W - 0.06, D - 0.06]} />
+        <mesh geometry={lidGeometry} material={rose} position={[0, 0.004, D / 2]} castShadow />
+        {/* Logo on the outside of the lid, centred */}
+        <mesh position={[0, 0.004 + LID_T + 0.0008, D / 2]} rotation={[-Math.PI / 2, 0, Math.PI]}>
+          <planeGeometry args={[0.36, 0.36]} />
+          <meshPhysicalMaterial color="#D4A193" metalness={0.8} roughness={0.26} alphaMap={logoMask} transparent alphaTest={0.4} clearcoat={1} />
+        </mesh>
+        {/* Black glass and the display on the inside face */}
+        <mesh geometry={glassGeometry} position={[0, 0.0035, D / 2]} rotation={[Math.PI / 2, 0, 0]}>
           <meshPhysicalMaterial color="#0b0809" roughness={0.08} metalness={0.2} clearcoat={1} />
         </mesh>
-        <mesh position={[0, 0.001, D / 2 + 0.03]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh position={[0, 0.003, D / 2 + 0.03]} rotation={[Math.PI / 2, 0, 0]}>
           <planeGeometry args={[2.61, 1.63]} />
           <meshBasicMaterial map={screen.texture} toneMapped={false} />
         </mesh>
@@ -295,7 +374,7 @@ function Scene({ progress }) {
       <Lightformer intensity={2.2} position={[0, 5, -6]} scale={[12, 4, 1]} color="#fff4ef" />
       <Lightformer intensity={1.4} position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} color="#f7e3dc" />
       <Lightformer intensity={1.1} position={[6, 1, 3]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} color="#E8DFD9" />
-      <Lightformer intensity={0.6} position={[0, -4, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} color="#A88F92" />
+      <Lightformer intensity={0.9} position={[0, -4, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} color="#F3E6E1" />
     </Environment>
     <MacBook progress={progress} />
     <ContactShadows position={[0, -0.01, 0]} opacity={0.32} scale={10} blur={2.6} far={3} color="#46343D" />
