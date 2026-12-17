@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, Download, MapPin } from 'lucide-react'
 import { Navigation } from './components/Navigation'
 import { CaseStudy } from './components/CaseStudy'
@@ -98,15 +98,60 @@ function Approach() {
 }
 
 function Skills() {
-  return <section className="skills" id="skills" data-theme="light">
-    <div className="container">
-      <header className="section-head"><h2>Tools I work with</h2><p>Grouped by what they help me build.</p></header>
-      <div className="skills-grid">
-        {skills.map((group) => <article className="skill-group" key={group.title}>
-          <h3>{group.title}</h3>
-          <p>{group.description}</p>
-          <ul>{group.items.map((item) => <li key={item}>{item}</li>)}</ul>
-        </article>)}
+  const [active, setActive] = useState(0)
+  const sectionRef = useRef(null)
+  const group = skills[active]
+  const allTools = skills.flatMap((item) => item.items)
+
+  useEffect(() => {
+    const section = sectionRef.current
+    const onActive = (event) => setActive(event.detail)
+    section?.addEventListener('skills:active', onActive)
+    return () => section?.removeEventListener('skills:active', onActive)
+  }, [])
+
+  // While the stage is pinned, scroll picks the group; a click jumps the scroll there.
+  const choose = (index) => {
+    const pinned = sectionRef.current?.dataset.pinned === 'true'
+    if (pinned) sectionRef.current.dispatchEvent(new CustomEvent('skills:goto', { detail: index }))
+    else setActive(index)
+  }
+
+  return <section className="skills" id="skills" data-theme="light" ref={sectionRef}>
+    <div className="skills-stage">
+      <div className="container skills-inner">
+        <header className="skills-head">
+          <h2>Tools I work with</h2>
+          <p>Four toolkits, one way of working: {allTools.length} tools I use to take an idea from prompt to production.</p>
+        </header>
+        <div className="skills-board">
+          <ol className="skills-index" role="tablist" aria-label="Skill groups">
+            {skills.map((item, index) => <li key={item.title}>
+              <button type="button" role="tab" aria-selected={index === active} className={index === active ? 'is-active' : ''} onClick={() => choose(index)}>
+                <span className="skills-num">0{index + 1}</span>
+                <span className="skills-name">{item.title}</span>
+                <span className="skills-count">{String(item.items.length).padStart(2, '0')} tools</span>
+                <i className="skills-bar" aria-hidden="true" />
+              </button>
+            </li>)}
+          </ol>
+          <div className="skills-panel" role="tabpanel" aria-label={group.title}>
+            <span className="skills-ghost" aria-hidden="true">0{active + 1}</span>
+            <div className="skills-panel-top">
+              <span className="skills-panel-label">0{active + 1} / 04 · {group.title}</span>
+              <p className="skills-panel-desc" key={`d-${active}`}>{group.description}</p>
+            </div>
+            <ul className="skills-chips" key={`c-${active}`}>
+              {group.items.map((item, index) => <li key={item} style={{ '--n': index }}>{item}</li>)}
+            </ul>
+            <div className="skills-dots" aria-hidden="true">{skills.map((item, index) => <i key={item.title} className={index === active ? 'is-active' : ''} />)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div className="skills-marquee" aria-hidden="true">
+      <div className="skills-marquee-track">
+        {[0, 1].map((copy) => <span key={copy}>{allTools.map((tool) => <em key={tool}>{tool}<b>✦</b></em>)}</span>)}
       </div>
     </div>
   </section>

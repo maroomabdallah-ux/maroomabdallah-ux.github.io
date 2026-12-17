@@ -112,6 +112,31 @@ export function useScrollMotion(rootRef) {
         gsap.fromTo(card.querySelectorAll('.work-card-copy > *'), { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, stagger: 0.06, duration: 0.8, ease: 'expo.out', scrollTrigger: { trigger: card, start: 'top 70%', toggleActions: 'play none none reverse' } })
       })
 
+      // Skills: on wide screens the board pins and scrolling steps through the four groups.
+      mm.add('(min-width: 900px)', () => {
+        const section = root.querySelector('.skills')
+        if (!section) return undefined
+        const count = section.querySelectorAll('.skills-index li').length
+        let current = 0
+        const trigger = ScrollTrigger.create({
+          trigger: '.skills-stage', start: 'top top', end: () => `+=${window.innerHeight * 0.7 * (count - 1)}`, pin: true, scrub: true,
+          onUpdate: (self) => {
+            section.style.setProperty('--skills-progress', self.progress.toFixed(4))
+            const index = Math.min(count - 1, Math.floor(self.progress * count * 0.999))
+            if (index !== current) { current = index; section.dispatchEvent(new CustomEvent('skills:active', { detail: index })) }
+          },
+        })
+        const onGoto = (event) => {
+          const y = trigger.start + (trigger.end - trigger.start) * ((event.detail + 0.5) / count)
+          if (lenis) lenis.scrollTo(y, { duration: 1 })
+          else window.scrollTo({ top: y, behavior: 'smooth' })
+        }
+        section.dataset.pinned = 'true'
+        section.addEventListener('skills:goto', onGoto)
+        return () => { section.dataset.pinned = 'false'; section.removeEventListener('skills:goto', onGoto) }
+      })
+      gsap.fromTo('.skills-index li', { autoAlpha: 0, x: -24 }, { autoAlpha: 1, x: 0, stagger: 0.07, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: '.skills', start: 'top 65%', toggleActions: 'play none none reverse' } })
+
       // The approach statement lights up word by word as it is read.
       gsap.fromTo('.approach-text span', { opacity: 0.14 }, { opacity: 1, stagger: 0.1, ease: 'none', scrollTrigger: { trigger: '.approach-text', start: 'top 78%', end: 'bottom 45%', scrub: true } })
 
